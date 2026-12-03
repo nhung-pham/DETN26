@@ -6,6 +6,9 @@
   <title>Hệ thống Ra đề & Thi thử Tốt nghiệp THPT Môn Tin học (2025 - 2026)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
@@ -39,6 +42,10 @@
         <i class="fa-solid fa-wand-magic-sparkles w-5 text-center text-amber-400"></i>
         <span>Tạo đề bằng Gemini AI</span>
       </button>
+      <button type="button" onclick="switchTab('repo')" id="nav-repo" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition hover:bg-slate-800">
+        <i class="fa-solid fa-folder-open w-5 text-center text-orange-400"></i>
+        <span>Kho đề (Firebase)</span>
+      </button>
       <button type="button" onclick="switchTab('exam')" id="nav-exam" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition hover:bg-slate-800">
         <i class="fa-solid fa-stopwatch w-5 text-center text-emerald-400"></i>
         <span>Phòng thi Online</span>
@@ -53,14 +60,22 @@
       </button>
     </nav>
 
-    <div class="p-4 border-t border-slate-800 text-xs text-slate-400">
-      <div class="flex justify-between mb-1">
+    <div class="p-4 border-t border-slate-800 text-xs text-slate-400 space-y-1">
+      <div class="flex justify-between">
         <span>Ngân hàng hiện có:</span>
         <span id="sidebar-q-count" class="font-bold text-white">0 câu</span>
       </div>
       <div class="flex justify-between">
         <span>Đề đang chọn:</span>
         <span id="sidebar-exam-count" class="font-bold text-blue-400">0 câu</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Kho đề:</span>
+        <span id="sidebar-repo-count" class="font-bold text-orange-400">0 đề</span>
+      </div>
+      <div class="pt-1 flex items-center gap-1.5">
+        <span id="fb-status-dot" class="w-2 h-2 rounded-full bg-slate-500 inline-block"></span>
+        <span id="fb-status-label" class="text-[11px] text-slate-400">Firebase: Chưa kết nối</span>
       </div>
     </div>
   </aside>
@@ -79,6 +94,9 @@
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="generateExamFromBank()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm flex items-center gap-2 transition">
               <i class="fa-solid fa-shuffle"></i> Trộn đề từ Ngân hàng
+            </button>
+            <button type="button" onclick="saveCurrentExamToRepo('MANUAL')" class="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold rounded-lg shadow-sm flex items-center gap-2 transition">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Lưu vào Kho đề
             </button>
             <button type="button" onclick="exportToWord(false)" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm flex items-center gap-2 transition">
               <i class="fa-solid fa-file-word"></i> Xuất Word (Đề thi)
@@ -237,12 +255,15 @@
             <div class="text-sm text-emerald-800 font-semibold">
               <i class="fa-solid fa-circle-check mr-1"></i> Đã tạo thành công <span id="ai-generated-count">0</span> câu hỏi mới (<span id="ai-generated-breakdown"></span>)!
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <button type="button" onclick="saveAIGeneratedToBank(false)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg">
-                + Lưu vào Ngân hàng
+                + Lưu Ngân hàng
               </button>
               <button type="button" onclick="saveAIGeneratedToBank(true)" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg">
-                Lưu & Đưa vào Đề thi ngay
+                Nạp vào Đề thi ngay
+              </button>
+              <button type="button" onclick="saveAIGeneratedExamToRepo()" class="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold rounded-lg">
+                <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Lưu vào Kho đề (AI)
               </button>
             </div>
           </div>
@@ -251,7 +272,144 @@
       </div>
     </section>
 
-    <!-- TAB 3: PHÒNG THI ONLINE -->
+    <!-- TAB 3: KHO ĐỀ (FIREBASE) -->
+    <section id="tab-repo" class="tab-content hidden space-y-6">
+      <!-- CẤU HÌNH FIREBASE -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-fire text-orange-500"></i> Kho đề Thi Lưu trữ Firebase
+            </h2>
+            <p class="text-sm text-slate-500">Quản lý 2 loại đề: <strong>Đề sinh từ API của Gemini</strong> và <strong>Đề up từ file Word</strong></p>
+          </div>
+          <button type="button" onclick="syncRepoFromFirebase(true)" class="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate"></i> Tải & Đồng bộ từ Firebase
+          </button>
+        </div>
+
+        <details class="bg-slate-50 border border-slate-200 rounded-xl p-4" open>
+          <summary class="text-xs font-bold uppercase text-slate-700 cursor-pointer">
+            <i class="fa-solid fa-gear mr-1 text-orange-500"></i> Cấu hình kết nối Firebase (Cloud Firestore - collection: thpt_tin_kho_de)
+          </summary>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">apiKey *</label>
+              <input type="text" id="fb-apiKey" placeholder="AIzaSy..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">authDomain *</label>
+              <input type="text" id="fb-authDomain" placeholder="your-app.firebaseapp.com" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">projectId *</label>
+              <input type="text" id="fb-projectId" placeholder="your-project-id" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">storageBucket</label>
+              <input type="text" id="fb-storageBucket" placeholder="your-app.appspot.com" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">messagingSenderId</label>
+              <input type="text" id="fb-messagingSenderId" placeholder="123456789" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">appId</label>
+              <input type="text" id="fb-appId" placeholder="1:123456:web:abc" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+            <span id="repo-fb-msg" class="text-xs text-slate-600">Chưa cấu hình Firebase — đang lưu cục bộ trên trình duyệt.</span>
+            <div class="flex gap-2">
+              <button type="button" onclick="saveAndConnectFirebase()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg">
+                Lưu & Kết nối Firebase
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 2 LOẠI ĐỀ: UP TỪ WORD & SINH TỪ GEMINI API -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Loại 1: Đề up từ file Word -->
+          <div class="border border-emerald-200 bg-emerald-50/40 rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                <i class="fa-solid fa-file-word text-emerald-600 text-lg"></i> 1. Đề up từ file Word
+              </h3>
+              <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-emerald-100 text-emerald-800">WORD_UPLOAD</span>
+            </div>
+            <p class="text-xs text-slate-600">Tải lên tệp <strong>.docx</strong> (hoặc <strong>.doc</strong> / <strong>.txt</strong>) để trích xuất nội dung và lưu vào kho đề trên Firebase.</p>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tên hiển thị đề thi</label>
+              <input type="text" id="word-upload-title" placeholder="VD: Đề thi thử THPT Tin học 2025 - Mã 0402" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Mã đề</label>
+                <input type="text" id="word-upload-code" value="0402" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Chọn file Word (.docx, .doc)</label>
+                <input type="file" id="word-upload-file" accept=".docx,.doc,.txt" class="w-full text-xs border border-slate-300 rounded-lg bg-white p-1.5" />
+              </div>
+            </div>
+            <button type="button" onclick="uploadWordExamToRepo()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Tải file Word lên Kho đề
+            </button>
+          </div>
+
+          <!-- Loại 2: Đề sinh từ API của Gemini -->
+          <div class="border border-amber-200 bg-amber-50/40 rounded-xl p-5 flex flex-col justify-between space-y-3">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                  <i class="fa-solid fa-wand-magic-sparkles text-amber-500 text-lg"></i> 2. Đề sinh từ API của Gemini
+                </h3>
+                <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-amber-100 text-amber-800">AI_GEMINI</span>
+              </div>
+              <p class="text-xs text-slate-600">Lưu nhanh đề thi hiện tại hoặc đề vừa tạo từ Gemini AI lên Firebase để tái sử dụng cho nhiều lớp/đợt thi.</p>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tên đề lưu vào Kho</label>
+                <input type="text" id="ai-repo-title" placeholder="VD: Đề Gemini 30 câu chuẩn 2025 - Đợt 1" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" onclick="saveAIGeneratedExamToRepo()" class="py-2.5 px-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg text-xs transition">
+                <i class="fa-solid fa-robot mr-1"></i> Lưu đề vừa sinh từ AI
+              </button>
+              <button type="button" onclick="saveCurrentExamToRepo('AI_GEMINI')" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs transition">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> Lưu đề đang mở (mục AI)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DANH SÁCH ĐỀ TRONG KHO -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <h3 class="font-bold text-slate-800 text-base">Danh sách đề thi trong Kho</h3>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="filterRepo('ALL')" id="repo-filter-ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white">Tất cả</button>
+            <button type="button" onclick="filterRepo('AI_GEMINI')" id="repo-filter-AI_GEMINI" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800">Đề sinh từ API Gemini</button>
+            <button type="button" onclick="filterRepo('WORD_UPLOAD')" id="repo-filter-WORD_UPLOAD" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">Đề up từ file Word</button>
+          </div>
+        </div>
+
+        <div id="repo-list-container" class="space-y-3"></div>
+
+        <!-- Khung xem chi tiết đề trong kho -->
+        <div id="repo-detail-modal" class="hidden mt-4 p-5 bg-slate-50 border border-slate-300 rounded-xl space-y-3">
+          <div class="flex justify-between items-center border-b pb-2">
+            <h4 class="font-bold text-slate-800 text-sm" id="repo-detail-title">Chi tiết đề thi</h4>
+            <button type="button" onclick="closeRepoDetail()" class="text-xs font-semibold text-red-600 hover:underline">Đóng xem trước</button>
+          </div>
+          <div id="repo-detail-content" class="text-xs leading-relaxed max-h-96 overflow-y-auto whitespace-pre-wrap bg-white p-4 rounded-lg border"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PHÒNG THI ONLINE -->
     <section id="tab-exam" class="tab-content hidden space-y-6">
       <div id="exam-start-screen" class="max-w-lg mx-auto bg-white p-8 rounded-xl shadow-sm border border-slate-200 text-center space-y-5">
         <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl">
@@ -317,7 +475,7 @@
       </div>
     </section>
 
-    <!-- TAB 4: NGÂN HÀNG CÂU HỎI -->
+    <!-- TAB 5: NGÂN HÀNG CÂU HỎI -->
     <section id="tab-bank" class="tab-content hidden space-y-6">
       <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-3">
@@ -352,7 +510,7 @@
       </div>
     </section>
 
-    <!-- TAB 5: LỊCH SỬ & BÀI NỘP -->
+    <!-- TAB 6: LỊCH SỬ & BÀI NỘP -->
     <section id="tab-results" class="tab-content hidden space-y-6">
       <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-5">
         <div class="flex flex-wrap justify-between items-center gap-3">
@@ -495,15 +653,375 @@ var questionBank = [];
 var currentExam = [];
 var activeOnlineQuestions = [];
 var aiGeneratedTemp = [];
+var examRepoList = [];
+var activeRepoFilter = 'ALL';
 var examTimerInterval = null;
 var examSecondsLeft = 3000;
 var userAnswers = {};
+var fbDb = null;
+var fbConnected = false;
 
 function safeGetStorage(key) {
   try { return localStorage.getItem(key); } catch (e) { return null; }
 }
 function safeSetStorage(key, val) {
   try { localStorage.setItem(key, val); } catch (e) {}
+}
+
+function updateSidebarCounts() {
+  var qEl = document.getElementById('sidebar-q-count');
+  var eEl = document.getElementById('sidebar-exam-count');
+  var rEl = document.getElementById('sidebar-repo-count');
+  if (qEl) qEl.innerText = questionBank.length + ' câu';
+  if (eEl) eEl.innerText = currentExam.length + ' câu';
+  if (rEl) rEl.innerText = examRepoList.length + ' đề';
+}
+
+function setFirebaseStatus(connected, text) {
+  fbConnected = connected;
+  var dot = document.getElementById('fb-status-dot');
+  var lbl = document.getElementById('fb-status-label');
+  var msg = document.getElementById('repo-fb-msg');
+  if (dot) {
+    dot.className = 'w-2 h-2 rounded-full inline-block ' + (connected ? 'bg-emerald-400' : 'bg-amber-400');
+  }
+  if (lbl) lbl.innerText = text;
+  if (msg) msg.innerText = text;
+}
+
+function getFirebaseConfigFromInputs() {
+  return {
+    apiKey: (document.getElementById('fb-apiKey').value || '').trim(),
+    authDomain: (document.getElementById('fb-authDomain').value || '').trim(),
+    projectId: (document.getElementById('fb-projectId').value || '').trim(),
+    storageBucket: (document.getElementById('fb-storageBucket').value || '').trim(),
+    messagingSenderId: (document.getElementById('fb-messagingSenderId').value || '').trim(),
+    appId: (document.getElementById('fb-appId').value || '').trim()
+  };
+}
+
+function loadFirebaseConfigToInputs() {
+  var raw = safeGetStorage('thpt_tin_firebase_cfg');
+  if (!raw) return null;
+  try {
+    var cfg = JSON.parse(raw);
+    if (document.getElementById('fb-apiKey')) document.getElementById('fb-apiKey').value = cfg.apiKey || '';
+    if (document.getElementById('fb-authDomain')) document.getElementById('fb-authDomain').value = cfg.authDomain || '';
+    if (document.getElementById('fb-projectId')) document.getElementById('fb-projectId').value = cfg.projectId || '';
+    if (document.getElementById('fb-storageBucket')) document.getElementById('fb-storageBucket').value = cfg.storageBucket || '';
+    if (document.getElementById('fb-messagingSenderId')) document.getElementById('fb-messagingSenderId').value = cfg.messagingSenderId || '';
+    if (document.getElementById('fb-appId')) document.getElementById('fb-appId').value = cfg.appId || '';
+    return cfg;
+  } catch (e) { return null; }
+}
+
+function initFirebase(cfg, showAlert) {
+  if (!cfg || !cfg.apiKey || !cfg.projectId) {
+    setFirebaseStatus(false, 'Firebase: Chưa cấu hình (lưu cục bộ)');
+    return false;
+  }
+  if (typeof firebase === 'undefined' || !firebase.firestore) {
+    setFirebaseStatus(false, 'Firebase SDK chưa tải');
+    return false;
+  }
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(cfg);
+    }
+    fbDb = firebase.firestore();
+    setFirebaseStatus(true, 'Firebase: Đã kết nối (' + cfg.projectId + ')');
+    if (showAlert) alert('Đã kết nối Firebase thành công (' + cfg.projectId + ')!');
+    return true;
+  } catch (err) {
+    setFirebaseStatus(false, 'Firebase lỗi: ' + err.message);
+    if (showAlert) alert('Lỗi kết nối Firebase: ' + err.message);
+    return false;
+  }
+}
+
+function saveAndConnectFirebase() {
+  var cfg = getFirebaseConfigFromInputs();
+  if (!cfg.apiKey || !cfg.projectId) {
+    alert('Vui lòng nhập ít nhất apiKey và projectId của Firebase!');
+    return;
+  }
+  safeSetStorage('thpt_tin_firebase_cfg', JSON.stringify(cfg));
+  if (initFirebase(cfg, true)) {
+    syncRepoFromFirebase(false);
+  }
+}
+
+function loadRepoLocal() {
+  var raw = safeGetStorage('thpt_tin_kho_de_local');
+  if (raw) {
+    try {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) examRepoList = arr;
+    } catch (e) {}
+  }
+  updateSidebarCounts();
+  renderRepoList();
+}
+
+function saveRepoLocal() {
+  safeSetStorage('thpt_tin_kho_de_local', JSON.stringify(examRepoList));
+  updateSidebarCounts();
+  renderRepoList();
+}
+
+async function saveExamItemToRepo(item) {
+  examRepoList.unshift(item);
+  saveRepoLocal();
+
+  if (fbConnected && fbDb) {
+    try {
+      await fbDb.collection('thpt_tin_kho_de').doc(item.id).set(item);
+      setFirebaseStatus(true, 'Firebase: Đã đồng bộ lên Firestore');
+    } catch (err) {
+      setFirebaseStatus(false, 'Lưu cục bộ OK, lỗi Firestore: ' + err.message);
+    }
+  }
+}
+
+async function syncRepoFromFirebase(showMsg) {
+  if (!fbConnected || !fbDb) {
+    loadRepoLocal();
+    if (showMsg) alert('Chưa kết nối Firebase. Đang hiển thị danh sách kho đề lưu trên trình duyệt.');
+    return;
+  }
+  try {
+    var snap = await fbDb.collection('thpt_tin_kho_de').orderBy('createdAt', 'desc').get();
+    var remote = [];
+    snap.forEach(function(doc) {
+      remote.push(doc.data());
+    });
+    examRepoList = remote;
+    saveRepoLocal();
+    setFirebaseStatus(true, 'Firebase: Đồng bộ ' + remote.length + ' đề');
+    if (showMsg) alert('Đã tải ' + remote.length + ' đề thi từ Firebase!');
+  } catch (err) {
+    try {
+      var snap2 = await fbDb.collection('thpt_tin_kho_de').get();
+      var remote2 = [];
+      snap2.forEach(function(doc) { remote2.push(doc.data()); });
+      examRepoList = remote2;
+      saveRepoLocal();
+      if (showMsg) alert('Đã tải ' + remote2.length + ' đề thi từ Firebase.');
+    } catch (e2) {
+      if (showMsg) alert('Không thể tải từ Firebase: ' + err.message);
+    }
+  }
+}
+
+function saveCurrentExamToRepo(sourceType) {
+  if (!currentExam || currentExam.length === 0) {
+    alert('Chưa có đề thi nào để lưu vào kho!');
+    return;
+  }
+  var customTitle = (document.getElementById('ai-repo-title') && document.getElementById('ai-repo-title').value.trim()) || '';
+  var code = document.getElementById('exam-code').value || '0401';
+  var title = customTitle || ('Đề Tin học THPT - Mã ' + code + ' (' + (sourceType === 'AI_GEMINI' ? 'Gemini' : 'Hệ thống') + ')');
+  var item = {
+    id: 'repo_' + Date.now(),
+    sourceType: sourceType === 'AI_GEMINI' ? 'AI_GEMINI' : 'AI_GEMINI',
+    title: title,
+    examCode: code,
+    questionCount: currentExam.length,
+    questions: JSON.parse(JSON.stringify(currentExam)),
+    wordText: '',
+    fileName: '',
+    createdAt: new Date().toLocaleString('vi-VN')
+  };
+  saveExamItemToRepo(item);
+  alert('Đã lưu "' + title + '" vào Kho đề (loại Đề sinh từ API của Gemini)!');
+  switchTab('repo');
+}
+
+function saveAIGeneratedExamToRepo() {
+  if (!aiGeneratedTemp || aiGeneratedTemp.length === 0) {
+    alert('Chưa có câu hỏi nào do Gemini AI tạo ra!');
+    return;
+  }
+  var customTitle = (document.getElementById('ai-repo-title') && document.getElementById('ai-repo-title').value.trim()) || '';
+  var model = document.getElementById('gemini-model').value || 'gemini';
+  var code = document.getElementById('exam-code').value || '0401';
+  var title = customTitle || ('Đề Gemini (' + model + ') - ' + aiGeneratedTemp.length + ' câu');
+  var item = {
+    id: 'repo_ai_' + Date.now(),
+    sourceType: 'AI_GEMINI',
+    title: title,
+    examCode: code,
+    questionCount: aiGeneratedTemp.length,
+    questions: JSON.parse(JSON.stringify(aiGeneratedTemp)),
+    wordText: '',
+    fileName: '',
+    createdAt: new Date().toLocaleString('vi-VN')
+  };
+  saveExamItemToRepo(item);
+  alert('Đã lưu đề sinh từ Gemini AI vào Kho đề!');
+  switchTab('repo');
+}
+
+async function uploadWordExamToRepo() {
+  var fileInput = document.getElementById('word-upload-file');
+  var file = fileInput && fileInput.files ? fileInput.files[0] : null;
+  if (!file) {
+    alert('Vui lòng chọn tệp Word (.docx, .doc hoặc .txt) trước khi tải lên!');
+    return;
+  }
+  var titleInput = (document.getElementById('word-upload-title').value || '').trim();
+  var code = (document.getElementById('word-upload-code').value || '0402').trim();
+  var title = titleInput || file.name.replace(/\.(docx|doc|txt)$/i, '');
+
+  var extractedText = '';
+  try {
+    if (/\.docx$/i.test(file.name) && typeof mammoth !== 'undefined') {
+      var arrayBuffer = await file.arrayBuffer();
+      var res = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+      extractedText = (res && res.value) ? res.value.trim() : '';
+    } else {
+      extractedText = await file.text();
+    }
+  } catch (err) {
+    alert('Không đọc được nội dung tệp Word: ' + err.message);
+    return;
+  }
+
+  var item = {
+    id: 'repo_word_' + Date.now(),
+    sourceType: 'WORD_UPLOAD',
+    title: title,
+    examCode: code,
+    questionCount: 0,
+    questions: [],
+    fileName: file.name,
+    wordText: extractedText || '(Không trích xuất được văn bản thuần từ tệp này)',
+    createdAt: new Date().toLocaleString('vi-VN')
+  };
+
+  await saveExamItemToRepo(item);
+  fileInput.value = '';
+  alert('Đã tải tệp Word "' + file.name + '" vào Kho đề!');
+}
+
+function filterRepo(type) {
+  activeRepoFilter = type;
+  var types = ['ALL', 'AI_GEMINI', 'WORD_UPLOAD'];
+  for (var i = 0; i < types.length; i++) {
+    var btn = document.getElementById('repo-filter-' + types[i]);
+    if (!btn) continue;
+    if (types[i] === type) {
+      btn.classList.add('ring-2', 'ring-blue-500');
+    } else {
+      btn.classList.remove('ring-2', 'ring-blue-500');
+    }
+  }
+  renderRepoList();
+}
+
+function renderRepoList() {
+  var container = document.getElementById('repo-list-container');
+  if (!container) return;
+  var list = examRepoList.filter(function(item) {
+    return activeRepoFilter === 'ALL' || item.sourceType === activeRepoFilter;
+  });
+
+  if (list.length === 0) {
+    container.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Chưa có đề thi nào trong mục này.</p>';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var item = list[i];
+    var isAI = item.sourceType === 'AI_GEMINI';
+    var badge = isAI
+      ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i class="fa-solid fa-robot mr-1"></i>Đề sinh từ API của Gemini</span>'
+      : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-file-word mr-1"></i>Đề up từ file Word</span>';
+
+    var meta = isAI
+      ? ('Mã đề: <strong>' + escapeHtml(item.examCode || '') + '</strong> • Số câu: <strong>' + (item.questionCount || (item.questions ? item.questions.length : 0)) + '</strong>')
+      : ('Tệp: <strong>' + escapeHtml(item.fileName || '') + '</strong> • Mã đề: <strong>' + escapeHtml(item.examCode || '') + '</strong>');
+
+    var loadBtn = isAI && item.questions && item.questions.length > 0
+      ? '<button type="button" onclick="loadRepoExamToBuilder(\'' + item.id + '\')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg">Nạp làm đề</button>'
+      : '';
+
+    html += '<div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-3">' +
+      '<div class="space-y-1">' +
+        '<div class="flex flex-wrap items-center gap-2">' + badge + '<span class="font-bold text-slate-800 text-sm">' + escapeHtml(item.title) + '</span></div>' +
+        '<p class="text-xs text-slate-600">' + meta + ' • Tạo lúc: ' + escapeHtml(item.createdAt || '') + '</p>' +
+      '</div>' +
+      '<div class="flex flex-wrap gap-2">' +
+        '<button type="button" onclick="viewRepoItem(\'' + item.id + '\')" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded-lg">Xem nội dung</button>' +
+        loadBtn +
+        '<button type="button" onclick="deleteRepoItem(\'' + item.id + '\')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold rounded-lg">Xóa</button>' +
+      '</div>' +
+    '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function viewRepoItem(id) {
+  var item = null;
+  for (var i = 0; i < examRepoList.length; i++) {
+    if (examRepoList[i].id === id) { item = examRepoList[i]; break; }
+  }
+  if (!item) return;
+  document.getElementById('repo-detail-title').innerText = item.title + ' (' + (item.sourceType === 'AI_GEMINI' ? 'Đề sinh từ API Gemini' : 'Đề up từ file Word') + ')';
+  var txt = '';
+  if (item.sourceType === 'WORD_UPLOAD') {
+    txt = item.wordText || '(Không có nội dung văn bản)';
+  } else {
+    var qs = item.questions || [];
+    for (var j = 0; j < qs.length; j++) {
+      var q = qs[j];
+      if (q.type === 'MCQ') {
+        txt += 'Câu ' + (j + 1) + ': ' + q.question + '\n';
+        var lbs = ['A', 'B', 'C', 'D'];
+        for (var k = 0; k < (q.options || []).length; k++) {
+          txt += '   ' + lbs[k] + '. ' + q.options[k] + (k === q.answer ? ' [ĐÚNG]' : '') + '\n';
+        }
+        txt += '\n';
+      } else {
+        txt += 'Câu ' + (j + 1) + ' (Đúng/Sai - ' + (q.track || '') + '): ' + q.question + '\n';
+        var slbs = ['a', 'b', 'c', 'd'];
+        for (var s = 0; s < (q.subQuestions || []).length; s++) {
+          txt += '   ' + slbs[s] + ') ' + q.subQuestions[s].text + ' -> ' + (q.subQuestions[s].answer ? 'Đúng' : 'Sai') + '\n';
+        }
+        txt += '\n';
+      }
+    }
+  }
+  document.getElementById('repo-detail-content').innerText = txt;
+  document.getElementById('repo-detail-modal').classList.remove('hidden');
+}
+
+function closeRepoDetail() {
+  document.getElementById('repo-detail-modal').classList.add('hidden');
+}
+
+function loadRepoExamToBuilder(id) {
+  var item = null;
+  for (var i = 0; i < examRepoList.length; i++) {
+    if (examRepoList[i].id === id) { item = examRepoList[i]; break; }
+  }
+  if (!item || !item.questions || item.questions.length === 0) return;
+  currentExam = JSON.parse(JSON.stringify(item.questions));
+  if (item.examCode) document.getElementById('exam-code').value = item.examCode;
+  updateSidebarCounts();
+  renderExamPreview();
+  switchTab('builder');
+  alert('Đã nạp đề "' + item.title + '" vào màn hình Ra đề & Thi thử!');
+}
+
+async function deleteRepoItem(id) {
+  if (!confirm('Xóa đề thi này khỏi Kho đề?')) return;
+  examRepoList = examRepoList.filter(function(x) { return x.id !== id; });
+  saveRepoLocal();
+  if (fbConnected && fbDb) {
+    try { await fbDb.collection('thpt_tin_kho_de').doc(id).delete(); } catch (e) {}
+  }
 }
 
 function loadBank() {
@@ -525,13 +1043,6 @@ function loadBank() {
 function saveBank() {
   safeSetStorage('thpt_tin_bank_v7', JSON.stringify(questionBank));
   updateSidebarCounts();
-}
-
-function updateSidebarCounts() {
-  var qEl = document.getElementById('sidebar-q-count');
-  var eEl = document.getElementById('sidebar-exam-count');
-  if (qEl) qEl.innerText = questionBank.length + ' câu';
-  if (eEl) eEl.innerText = currentExam.length + ' câu';
 }
 
 function loadSavedSettings() {
@@ -696,7 +1207,6 @@ function renderExamPreview() {
     '<p>Số báo danh: ................................................................</p>' +
   '</div>';
 
-  // PHẦN I
   html += '<div>' +
     '<p class="font-bold text-slate-900 mb-3">PHẦN I. Thí sinh trả lời từ câu 1 đến câu ' + mcqs.length + '. Mỗi câu hỏi thí sinh chỉ chọn một phương án.</p>' +
     '<div class="space-y-4">';
@@ -718,7 +1228,6 @@ function renderExamPreview() {
   }
   html += '</div></div>';
 
-  // PHẦN II
   html += '<div class="pt-2">' +
     '<p class="font-bold text-slate-900 mb-2">PHẦN II. Thí sinh trả lời từ câu 1 đến câu 4. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.</p>';
 
@@ -778,7 +1287,6 @@ function exportToWord(includeAnswer) {
   parts.push('<style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.35;}table{width:100%;border-collapse:collapse;}td,th{padding:3pt 4pt;vertical-align:top;}.hdr td{border:none;text-align:center;}.opt-tbl{margin:2pt 0 6pt 12pt;}.opt-tbl td{width:50%;padding:1pt 4pt;}.ans-tbl td,.ans-tbl th{border:1px solid #000;text-align:center;padding:3pt;}</style>');
   parts.push('</head><body>');
 
-  // Header chuẩn đề thi THPT
   parts.push('<table class="hdr"><tr>');
   parts.push('<td style="width:46%;"><strong>' + escapeHtml(org) + '</strong><br/>ĐỀ THI THAM KHẢO<br/><em>(Đề thi có trang)</em></td>');
   parts.push('<td style="width:54%;"><strong>KỲ THI TỐT NGHIỆP THPT NĂM 2025 – 2026</strong><br/><strong>Môn thi: TIN HỌC</strong><br/>Thời gian làm bài: <strong>' + escapeHtml(duration) + ' phút</strong>, không kể thời gian phát đề<br/><strong>Mã đề thi: ' + escapeHtml(code) + '</strong></td>');
@@ -786,7 +1294,6 @@ function exportToWord(includeAnswer) {
   parts.push('<table class="hdr" style="margin-top:4pt;margin-bottom:6pt;"><tr><td style="width:52%;text-align:left;">Họ, tên thí sinh: ...................................................</td><td style="width:48%;text-align:left;">Số báo danh: ...................................................</td></tr></table>');
   parts.push('<hr/>');
 
-  // Phần I
   parts.push('<p style="margin:6pt 0;"><strong>PHẦN I.</strong> Thí sinh trả lời từ câu 1 đến câu ' + mcqs.length + '. Mỗi câu hỏi thí sinh chỉ chọn một phương án.</p>');
   for (var i = 0; i < mcqs.length; i++) {
     var q = mcqs[i];
@@ -797,7 +1304,6 @@ function exportToWord(includeAnswer) {
     parts.push('</table>');
   }
 
-  // Phần II
   parts.push('<p style="margin:10pt 0 4pt 0;"><strong>PHẦN II.</strong> Thí sinh trả lời từ câu 1 đến câu 4. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.</p>');
 
   var commonTfs = tfs.filter(function(x) { return x.track === 'COMMON'; });
@@ -1311,6 +1817,11 @@ loadSavedSettings();
 generateExamFromBank();
 renderBankList();
 renderSubmissionsTable();
+loadRepoLocal();
+var savedFbCfg = loadFirebaseConfigToInputs();
+if (savedFbCfg && initFirebase(savedFbCfg, false)) {
+  syncRepoFromFirebase(false);
+}
 </script>
 </body>
 </html>
