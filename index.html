@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
@@ -95,7 +95,7 @@
             <button type="button" onclick="generateExamFromBank()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm flex items-center gap-2 transition">
               <i class="fa-solid fa-shuffle"></i> Trộn đề từ Ngân hàng
             </button>
-            <button type="button" onclick="saveCurrentExamToRepo('MANUAL')" class="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold rounded-lg shadow-sm flex items-center gap-2 transition">
+            <button type="button" onclick="saveCurrentExamToRepo('AI_GEMINI')" class="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold rounded-lg shadow-sm flex items-center gap-2 transition">
               <i class="fa-solid fa-cloud-arrow-up"></i> Lưu vào Kho đề
             </button>
             <button type="button" onclick="exportToWord(false)" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm flex items-center gap-2 transition">
@@ -274,7 +274,7 @@
 
     <!-- TAB 3: KHO ĐỀ (FIREBASE) -->
     <section id="tab-repo" class="tab-content hidden space-y-6">
-      <!-- CẤU HÌNH FIREBASE -->
+      <!-- KẾT NỐI NHANH BẰNG LINK FIREBASE -->
       <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-3">
           <div>
@@ -288,45 +288,18 @@
           </button>
         </div>
 
-        <details class="bg-slate-50 border border-slate-200 rounded-xl p-4" open>
-          <summary class="text-xs font-bold uppercase text-slate-700 cursor-pointer">
-            <i class="fa-solid fa-gear mr-1 text-orange-500"></i> Cấu hình kết nối Firebase (Cloud Firestore - collection: thpt_tin_kho_de)
-          </summary>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 text-xs">
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">apiKey *</label>
-              <input type="text" id="fb-apiKey" placeholder="AIzaSy..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">authDomain *</label>
-              <input type="text" id="fb-authDomain" placeholder="your-app.firebaseapp.com" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">projectId *</label>
-              <input type="text" id="fb-projectId" placeholder="your-project-id" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">storageBucket</label>
-              <input type="text" id="fb-storageBucket" placeholder="your-app.appspot.com" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">messagingSenderId</label>
-              <input type="text" id="fb-messagingSenderId" placeholder="123456789" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">appId</label>
-              <input type="text" id="fb-appId" placeholder="1:123456:web:abc" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white" />
-            </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+          <label class="block text-xs font-bold uppercase text-slate-700">
+            <i class="fa-solid fa-link mr-1 text-orange-500"></i> Link Firebase của bạn (Realtime Database URL)
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="fb-database-url" placeholder="https://tn2026-cbc05-default-rtdb.asia-southeast1.firebasedatabase.app" class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-orange-500 outline-none" />
+            <button type="button" onclick="saveAndConnectFirebase()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg whitespace-nowrap">
+              Kết nối ngay
+            </button>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
-            <span id="repo-fb-msg" class="text-xs text-slate-600">Chưa cấu hình Firebase — đang lưu cục bộ trên trình duyệt.</span>
-            <div class="flex gap-2">
-              <button type="button" onclick="saveAndConnectFirebase()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg">
-                Lưu & Kết nối Firebase
-              </button>
-            </div>
-          </div>
-        </details>
+          <p id="repo-fb-msg" class="text-xs text-slate-600">Chưa kết nối Firebase — đang lưu cục bộ trên trình duyệt.</p>
+        </div>
 
         <!-- 2 LOẠI ĐỀ: UP TỪ WORD & SINH TỪ GEMINI API -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -390,7 +363,7 @@
         <div class="flex flex-wrap justify-between items-center gap-3">
           <h3 class="font-bold text-slate-800 text-base">Danh sách đề thi trong Kho</h3>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="filterRepo('ALL')" id="repo-filter-ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white">Tất cả</button>
+            <button type="button" onclick="filterRepo('ALL')" id="repo-filter-ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white ring-2 ring-blue-500">Tất cả</button>
             <button type="button" onclick="filterRepo('AI_GEMINI')" id="repo-filter-AI_GEMINI" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800">Đề sinh từ API Gemini</button>
             <button type="button" onclick="filterRepo('WORD_UPLOAD')" id="repo-filter-WORD_UPLOAD" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">Đề up từ file Word</button>
           </div>
@@ -398,7 +371,6 @@
 
         <div id="repo-list-container" class="space-y-3"></div>
 
-        <!-- Khung xem chi tiết đề trong kho -->
         <div id="repo-detail-modal" class="hidden mt-4 p-5 bg-slate-50 border border-slate-300 rounded-xl space-y-3">
           <div class="flex justify-between items-center border-b pb-2">
             <h4 class="font-bold text-slate-800 text-sm" id="repo-detail-title">Chi tiết đề thi</h4>
@@ -658,7 +630,7 @@ var activeRepoFilter = 'ALL';
 var examTimerInterval = null;
 var examSecondsLeft = 3000;
 var userAnswers = {};
-var fbDb = null;
+var fbRtdb = null;
 var fbConnected = false;
 
 function safeGetStorage(key) {
@@ -689,64 +661,63 @@ function setFirebaseStatus(connected, text) {
   if (msg) msg.innerText = text;
 }
 
-function getFirebaseConfigFromInputs() {
-  return {
-    apiKey: (document.getElementById('fb-apiKey').value || '').trim(),
-    authDomain: (document.getElementById('fb-authDomain').value || '').trim(),
-    projectId: (document.getElementById('fb-projectId').value || '').trim(),
-    storageBucket: (document.getElementById('fb-storageBucket').value || '').trim(),
-    messagingSenderId: (document.getElementById('fb-messagingSenderId').value || '').trim(),
-    appId: (document.getElementById('fb-appId').value || '').trim()
-  };
+function normalizeFirebaseUrl(rawUrl) {
+  var u = (rawUrl || '').trim().replace(/\/+$/, '');
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u;
 }
 
-function loadFirebaseConfigToInputs() {
-  var raw = safeGetStorage('thpt_tin_firebase_cfg');
-  if (!raw) return null;
+function extractProjectIdFromUrl(urlStr) {
   try {
-    var cfg = JSON.parse(raw);
-    if (document.getElementById('fb-apiKey')) document.getElementById('fb-apiKey').value = cfg.apiKey || '';
-    if (document.getElementById('fb-authDomain')) document.getElementById('fb-authDomain').value = cfg.authDomain || '';
-    if (document.getElementById('fb-projectId')) document.getElementById('fb-projectId').value = cfg.projectId || '';
-    if (document.getElementById('fb-storageBucket')) document.getElementById('fb-storageBucket').value = cfg.storageBucket || '';
-    if (document.getElementById('fb-messagingSenderId')) document.getElementById('fb-messagingSenderId').value = cfg.messagingSenderId || '';
-    if (document.getElementById('fb-appId')) document.getElementById('fb-appId').value = cfg.appId || '';
-    return cfg;
-  } catch (e) { return null; }
+    var host = new URL(urlStr).hostname;
+    var match = host.match(/^([a-z0-9-]+?)(?:-default-rtdb|\.firebaseio\.com|\.firebasedatabase\.app)/i);
+    if (match && match[1]) return match[1];
+    return host.split('.')[0] || 'firebase-project';
+  } catch (e) {
+    return 'firebase-project';
+  }
 }
 
-function initFirebase(cfg, showAlert) {
-  if (!cfg || !cfg.apiKey || !cfg.projectId) {
-    setFirebaseStatus(false, 'Firebase: Chưa cấu hình (lưu cục bộ)');
+function initFirebaseByUrl(rawUrl, showAlert) {
+  var dbUrl = normalizeFirebaseUrl(rawUrl);
+  if (!dbUrl) {
+    setFirebaseStatus(false, 'Chưa nhập link Firebase — đang lưu cục bộ trên trình duyệt.');
     return false;
   }
-  if (typeof firebase === 'undefined' || !firebase.firestore) {
-    setFirebaseStatus(false, 'Firebase SDK chưa tải');
+  if (typeof firebase === 'undefined' || !firebase.database) {
+    setFirebaseStatus(false, 'Firebase SDK chưa tải.');
     return false;
   }
+  var projId = extractProjectIdFromUrl(dbUrl);
   try {
     if (!firebase.apps.length) {
-      firebase.initializeApp(cfg);
+      firebase.initializeApp({
+        databaseURL: dbUrl,
+        projectId: projId
+      });
     }
-    fbDb = firebase.firestore();
-    setFirebaseStatus(true, 'Firebase: Đã kết nối (' + cfg.projectId + ')');
-    if (showAlert) alert('Đã kết nối Firebase thành công (' + cfg.projectId + ')!');
+    fbRtdb = firebase.database().refFromURL(dbUrl).child('thpt_tin_kho_de');
+    setFirebaseStatus(true, 'Đã kết nối Firebase (' + projId + ')');
+    if (showAlert) alert('Đã kết nối Firebase thành công (' + dbUrl + ')!');
     return true;
   } catch (err) {
-    setFirebaseStatus(false, 'Firebase lỗi: ' + err.message);
+    setFirebaseStatus(false, 'Lỗi kết nối Firebase: ' + err.message);
     if (showAlert) alert('Lỗi kết nối Firebase: ' + err.message);
     return false;
   }
 }
 
 function saveAndConnectFirebase() {
-  var cfg = getFirebaseConfigFromInputs();
-  if (!cfg.apiKey || !cfg.projectId) {
-    alert('Vui lòng nhập ít nhất apiKey và projectId của Firebase!');
+  var rawUrl = (document.getElementById('fb-database-url').value || '').trim();
+  if (!rawUrl) {
+    alert('Vui lòng dán link Firebase của bạn vào ô nhập!');
     return;
   }
-  safeSetStorage('thpt_tin_firebase_cfg', JSON.stringify(cfg));
-  if (initFirebase(cfg, true)) {
+  var norm = normalizeFirebaseUrl(rawUrl);
+  document.getElementById('fb-database-url').value = norm;
+  safeSetStorage('thpt_tin_fb_url', norm);
+  if (initFirebaseByUrl(norm, true)) {
     syncRepoFromFirebase(false);
   }
 }
@@ -773,43 +744,38 @@ async function saveExamItemToRepo(item) {
   examRepoList.unshift(item);
   saveRepoLocal();
 
-  if (fbConnected && fbDb) {
+  if (fbConnected && fbRtdb) {
     try {
-      await fbDb.collection('thpt_tin_kho_de').doc(item.id).set(item);
-      setFirebaseStatus(true, 'Firebase: Đã đồng bộ lên Firestore');
+      await fbRtdb.child(item.id).set(item);
+      setFirebaseStatus(true, 'Đã đồng bộ lên Firebase');
     } catch (err) {
-      setFirebaseStatus(false, 'Lưu cục bộ OK, lỗi Firestore: ' + err.message);
+      setFirebaseStatus(false, 'Lưu cục bộ OK, lỗi Firebase: ' + err.message);
     }
   }
 }
 
 async function syncRepoFromFirebase(showMsg) {
-  if (!fbConnected || !fbDb) {
+  if (!fbConnected || !fbRtdb) {
     loadRepoLocal();
-    if (showMsg) alert('Chưa kết nối Firebase. Đang hiển thị danh sách kho đề lưu trên trình duyệt.');
+    if (showMsg) alert('Chưa nhập link Firebase. Đang hiển thị danh sách kho đề trên trình duyệt.');
     return;
   }
   try {
-    var snap = await fbDb.collection('thpt_tin_kho_de').orderBy('createdAt', 'desc').get();
+    var snap = await fbRtdb.once('value');
+    var val = snap.val();
     var remote = [];
-    snap.forEach(function(doc) {
-      remote.push(doc.data());
-    });
+    if (val && typeof val === 'object') {
+      Object.keys(val).forEach(function(k) {
+        if (val[k]) remote.push(val[k]);
+      });
+    }
+    remote.reverse();
     examRepoList = remote;
     saveRepoLocal();
-    setFirebaseStatus(true, 'Firebase: Đồng bộ ' + remote.length + ' đề');
+    setFirebaseStatus(true, 'Đã đồng bộ ' + remote.length + ' đề từ Firebase');
     if (showMsg) alert('Đã tải ' + remote.length + ' đề thi từ Firebase!');
   } catch (err) {
-    try {
-      var snap2 = await fbDb.collection('thpt_tin_kho_de').get();
-      var remote2 = [];
-      snap2.forEach(function(doc) { remote2.push(doc.data()); });
-      examRepoList = remote2;
-      saveRepoLocal();
-      if (showMsg) alert('Đã tải ' + remote2.length + ' đề thi từ Firebase.');
-    } catch (e2) {
-      if (showMsg) alert('Không thể tải từ Firebase: ' + err.message);
-    }
+    if (showMsg) alert('Không thể tải từ Firebase: ' + err.message);
   }
 }
 
@@ -820,10 +786,10 @@ function saveCurrentExamToRepo(sourceType) {
   }
   var customTitle = (document.getElementById('ai-repo-title') && document.getElementById('ai-repo-title').value.trim()) || '';
   var code = document.getElementById('exam-code').value || '0401';
-  var title = customTitle || ('Đề Tin học THPT - Mã ' + code + ' (' + (sourceType === 'AI_GEMINI' ? 'Gemini' : 'Hệ thống') + ')');
+  var title = customTitle || ('Đề Tin học THPT - Mã ' + code + ' (Gemini)');
   var item = {
     id: 'repo_' + Date.now(),
-    sourceType: sourceType === 'AI_GEMINI' ? 'AI_GEMINI' : 'AI_GEMINI',
+    sourceType: sourceType || 'AI_GEMINI',
     title: title,
     examCode: code,
     questionCount: currentExam.length,
@@ -833,7 +799,7 @@ function saveCurrentExamToRepo(sourceType) {
     createdAt: new Date().toLocaleString('vi-VN')
   };
   saveExamItemToRepo(item);
-  alert('Đã lưu "' + title + '" vào Kho đề (loại Đề sinh từ API của Gemini)!');
+  alert('Đã lưu "' + title + '" vào Kho đề!');
   switchTab('repo');
 }
 
@@ -1019,8 +985,8 @@ async function deleteRepoItem(id) {
   if (!confirm('Xóa đề thi này khỏi Kho đề?')) return;
   examRepoList = examRepoList.filter(function(x) { return x.id !== id; });
   saveRepoLocal();
-  if (fbConnected && fbDb) {
-    try { await fbDb.collection('thpt_tin_kho_de').doc(id).delete(); } catch (e) {}
+  if (fbConnected && fbRtdb) {
+    try { await fbRtdb.child(id).remove(); } catch (e) {}
   }
 }
 
@@ -1049,9 +1015,11 @@ function loadSavedSettings() {
   var key = safeGetStorage('gemini_api_key') || '';
   var model = safeGetStorage('gemini_model') || 'gemini-3.5-flash-lite';
   var webhook = safeGetStorage('gsheet_webhook') || '';
+  var fbUrl = safeGetStorage('thpt_tin_fb_url') || '';
   var keyInput = document.getElementById('gemini-api-key');
   var modelSelect = document.getElementById('gemini-model');
   var hookInput = document.getElementById('gsheet-webhook');
+  var fbInput = document.getElementById('fb-database-url');
   if (keyInput) keyInput.value = key;
   if (modelSelect) {
     var exists = false;
@@ -1061,6 +1029,8 @@ function loadSavedSettings() {
     modelSelect.value = exists ? model : 'gemini-3.5-flash-lite';
   }
   if (hookInput) hookInput.value = webhook;
+  if (fbInput) fbInput.value = fbUrl;
+  return fbUrl;
 }
 
 function switchTab(tabId) {
@@ -1813,13 +1783,12 @@ function clearSubmissions() {
 }
 
 loadBank();
-loadSavedSettings();
+var savedFbUrl = loadSavedSettings();
 generateExamFromBank();
 renderBankList();
 renderSubmissionsTable();
 loadRepoLocal();
-var savedFbCfg = loadFirebaseConfigToInputs();
-if (savedFbCfg && initFirebase(savedFbCfg, false)) {
+if (savedFbUrl && initFirebaseByUrl(savedFbUrl, false)) {
   syncRepoFromFirebase(false);
 }
 </script>
