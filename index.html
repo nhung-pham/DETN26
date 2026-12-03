@@ -20,9 +20,9 @@
 </head>
 <body class="text-slate-800">
 
-<div class="min-h-screen flex flex-col md:flex-row">
-  <!-- SIDEBAR -->
-  <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col">
+<div id="app-shell" class="min-h-screen flex flex-col md:flex-row">
+  <!-- SIDEBAR (CHỈ HIỂN THỊ VỚI GIÁO VIÊN) -->
+  <aside id="teacher-sidebar" class="w-full md:w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col">
     <div class="p-5 border-b border-slate-800 flex items-center gap-3">
       <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-xl">
         <i class="fa-solid fa-laptop-code"></i>
@@ -81,7 +81,7 @@
   </aside>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 p-4 md:p-8 overflow-y-auto max-h-screen">
+  <main id="main-content" class="flex-1 p-4 md:p-8 overflow-y-auto max-h-screen">
 
     <!-- TAB 1: RA ĐỀ & XUẤT WORD -->
     <section id="tab-builder" class="tab-content space-y-6">
@@ -131,7 +131,6 @@
         </div>
       </div>
 
-      <!-- PREVIEW ĐỀ THI -->
       <div class="bg-white p-6 md:p-10 rounded-xl shadow-sm border border-slate-200">
         <div class="flex justify-between items-center mb-5 pb-3 border-b border-slate-100">
           <h3 class="font-bold text-slate-700 text-base"><i class="fa-solid fa-eye text-blue-600 mr-2"></i>Xem trước đề thi chuẩn định dạng 2025</h3>
@@ -384,26 +383,28 @@
             <i class="fa-solid fa-user-graduate"></i>
           </div>
           <h2 class="text-xl font-bold text-slate-800">Phòng thi Trực tuyến Môn Tin học</h2>
-          <p class="text-sm text-slate-500">Chọn đề trong Kho đề, gửi link cho học sinh và chấm điểm tự động</p>
+          <p class="text-sm text-slate-500" id="student-exam-subtitle">Chọn đề trong Kho đề, gửi link cho học sinh và chấm điểm tự động</p>
         </div>
 
-        <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+        <!-- KHỐI DÀNH CHO GIÁO VIÊN CHỌN ĐỀ & TẠO LINK GỬI HỌC SINH -->
+        <div id="teacher-exam-setup-box" class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
           <div>
             <label class="block text-xs font-bold text-blue-900 uppercase mb-1">1. Chọn đề thi (Từ Kho đề hoặc Đề hiện tại)</label>
             <select id="exam-source-select" onchange="onSelectExamSource()" class="w-full px-3 py-2 border border-blue-200 rounded-lg text-sm bg-white font-medium"></select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-blue-900 uppercase mb-1">2. Đường link gửi cho học sinh làm bài</label>
+            <label class="block text-xs font-bold text-blue-900 uppercase mb-1">2. Đường link chỉ dành cho học sinh làm bài</label>
             <div class="flex gap-2">
               <input type="text" id="student-share-link" readonly class="flex-1 px-3 py-2 border border-blue-200 rounded-lg text-xs bg-white text-slate-700" />
               <button type="button" onclick="generateAndCopyShareLink()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg whitespace-nowrap">
                 <i class="fa-solid fa-copy mr-1"></i> Tạo & Copy Link
               </button>
             </div>
-            <p id="share-link-notice" class="text-[11px] text-blue-800 mt-1">Bấm "Tạo & Copy Link" để lấy đường dẫn gửi qua Zalo/Class/Messenger cho học sinh.</p>
+            <p id="share-link-notice" class="text-[11px] text-blue-800 mt-1">Link này mở thẳng giao diện thi cho học sinh (ẩn toàn bộ menu giáo viên).</p>
           </div>
         </div>
 
+        <!-- FORM ĐĂNG NHẬP / THÔNG TIN HỌC SINH -->
         <div class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Họ và tên học sinh *</label>
@@ -436,7 +437,7 @@
               <div id="exam-timer" class="text-3xl font-bold text-red-600 mt-1">50:00</div>
             </div>
             <div>
-              <p class="text-xs font-semibold text-slate-600 mb-2">Phiếu trả lời nhanh (28 câu làm bài)</p>
+              <p class="text-xs font-semibold text-slate-600 mb-2">Phiếu trả lời nhanh</p>
               <div id="exam-palette" class="grid grid-cols-5 gap-1.5"></div>
             </div>
             <button type="button" onclick="submitOnlineExam(false)" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-sm shadow">
@@ -454,7 +455,7 @@
           <p class="text-sm text-slate-500" id="res-detail-summary"></p>
           <div class="pt-3 flex justify-center gap-3">
             <button type="button" onclick="resetOnlineExam()" class="px-4 py-2 bg-slate-800 text-white text-sm font-semibold rounded-lg">Thi lại lượt khác</button>
-            <button type="button" onclick="switchTab('results')" class="px-4 py-2 bg-blue-100 text-blue-700 text-sm font-semibold rounded-lg">Xem lịch sử & phân tích lỗi sai</button>
+            <button type="button" id="btn-view-teacher-results" onclick="switchTab('results')" class="px-4 py-2 bg-blue-100 text-blue-700 text-sm font-semibold rounded-lg">Xem lịch sử & phân tích lỗi sai</button>
           </div>
         </div>
         <div id="exam-review-area" class="space-y-4"></div>
@@ -668,6 +669,7 @@ var fbRootRef = null;
 var fbRepoRef = null;
 var fbSubRef = null;
 var fbConnected = false;
+var isStudentPortalMode = false;
 
 function safeGetStorage(key) {
   try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -793,10 +795,15 @@ function buildShareLinkForSelection() {
   var val = sel ? sel.value : 'CURRENT';
   var code = document.getElementById('exam-code').value || '0401';
   var baseUrl = window.location.href.split('?')[0].split('#')[0];
+  var qStr = '?student=1&code=' + encodeURIComponent(code);
   if (val && val !== 'CURRENT') {
-    return baseUrl + '?repoExamId=' + encodeURIComponent(val) + '&code=' + encodeURIComponent(code);
+    qStr += '&repoExamId=' + encodeURIComponent(val);
   }
-  return baseUrl + '?mode=current&code=' + encodeURIComponent(code);
+  var savedFb = normalizeFirebaseUrl(safeGetStorage('thpt_tin_fb_url') || '');
+  if (savedFb) {
+    qStr += '&fb=' + encodeURIComponent(savedFb);
+  }
+  return baseUrl + qStr;
 }
 
 function generateAndCopyShareLink() {
@@ -806,12 +813,12 @@ function generateAndCopyShareLink() {
   if (inp) inp.value = link;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(link).then(function() {
-      if (notice) notice.innerText = 'Đã sao chép đường link! Bạn có thể gửi trực tiếp link này cho học sinh.';
+      if (notice) notice.innerText = 'Đã sao chép link học sinh! Khi học sinh mở link sẽ chỉ thấy giao diện đăng nhập & làm bài.';
     }).catch(function() {
-      if (notice) notice.innerText = 'Link đã sẵn sàng, hãy bôi đen và sao chép (Ctrl+C) để gửi học sinh.';
+      if (notice) notice.innerText = 'Link đã sẵn sàng, hãy sao chép và gửi cho học sinh.';
     });
   } else {
-    if (notice) notice.innerText = 'Link đã sẵn sàng, hãy sao chép để gửi học sinh.';
+    if (notice) notice.innerText = 'Link đã sẵn sàng, hãy sao chép và gửi cho học sinh.';
   }
 }
 
@@ -1112,6 +1119,7 @@ function loadSavedSettings() {
 }
 
 function switchTab(tabId) {
+  if (isStudentPortalMode) tabId = 'exam';
   var tabs = document.querySelectorAll('.tab-content');
   for (var i = 0; i < tabs.length; i++) tabs[i].classList.add('hidden');
   var btns = document.querySelectorAll('.tab-btn');
@@ -1125,7 +1133,7 @@ function switchTab(tabId) {
     var inp = document.getElementById('student-share-link');
     if (inp && !inp.value) inp.value = buildShareLinkForSelection();
   }
-  if (tabId === 'results') {
+  if (tabId === 'results' && !isStudentPortalMode) {
     renderTopicAnalytics();
     renderSubmissionsTable();
   }
@@ -1290,7 +1298,6 @@ function appendTFWordBlock(parts, q, displayNumber) {
   }
 }
 
-/* XUẤT FILE WORD CHUẨN IN ẤN ĐỀ THI TỐT NGHIỆP THPT MÔN TIN HỌC 2025 */
 function exportToWord(includeAnswer) {
   var org = (document.getElementById('exam-org').value || 'SỞ GD&ĐT').trim();
   var code = (document.getElementById('exam-code').value || '0401').trim();
@@ -1652,7 +1659,9 @@ function startOnlineExam() {
   var spec = tfs.filter(function(q) { return q.track === chosenTrack; });
   activeOnlineQuestions = mcqs.concat(com).concat(spec);
   if (activeOnlineQuestions.length === 0) {
-    alert('Đề được chọn ở dạng văn bản Word chưa có câu hỏi trắc nghiệm chấm tự động. Hệ thống sẽ lấy đề chuẩn từ ngân hàng để thi thử.');
+    if (!isStudentPortalMode) {
+      alert('Đề được chọn ở dạng văn bản Word chưa có câu hỏi trắc nghiệm chấm tự động. Hệ thống sẽ lấy đề chuẩn từ ngân hàng để thi thử.');
+    }
     generateExamFromBank();
     activeOnlineQuestions = currentExam.filter(function(q) { return q.type === 'MCQ'; }).slice(0, 24)
       .concat(currentExam.filter(function(q) { return q.type === 'TF' && q.track === 'COMMON'; }).slice(0, 2))
@@ -1695,13 +1704,13 @@ function renderOnlineExamQuestions() {
       for (var oIdx = 0; oIdx < 4; oIdx++) {
         opts += '<label class="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 hover:bg-blue-50 cursor-pointer"><input type="radio" name="q_' + idx + '" onchange="recordMCQAnswer(' + idx + ',' + oIdx + ')" /><span class="text-sm"><strong>' + labels[oIdx] + '.</strong> ' + formatQuestionText(q.options[oIdx]) + '</span></label>';
       }
-      qHtml += '<div id="online-q-' + idx + '" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3"><div class="flex justify-between gap-2"><span class="font-semibold">Câu ' + (idx + 1) + ': ' + formatQuestionText(q.question) + '</span><span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 h-fit">' + escapeHtml(q.topic || '') + '</span></div><div class="space-y-2">' + opts + '</div></div>';
+      qHtml += '<div id="online-q-' + idx + '" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3"><div class="font-semibold">Câu ' + (idx + 1) + ': ' + formatQuestionText(q.question) + '</div><div class="space-y-2">' + opts + '</div></div>';
     } else {
       var subs = '';
       for (var sIdx = 0; sIdx < 4; sIdx++) {
         subs += '<div class="flex flex-wrap justify-between items-center gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200"><span class="text-sm flex-1"><strong>' + subLabels[sIdx] + ')</strong> ' + formatQuestionText(q.subQuestions[sIdx].text) + '</span><div class="flex gap-3 text-xs font-bold"><label class="cursor-pointer text-emerald-700"><input type="radio" name="tf_' + idx + '_' + sIdx + '" onchange="recordTFAnswer(' + idx + ',' + sIdx + ',true)" /> Đúng</label><label class="cursor-pointer text-red-700"><input type="radio" name="tf_' + idx + '_' + sIdx + '" onchange="recordTFAnswer(' + idx + ',' + sIdx + ',false)" /> Sai</label></div></div>';
       }
-      qHtml += '<div id="online-q-' + idx + '" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3"><div class="font-semibold">Câu ' + (idx + 1) + ' (' + q.track + ' - ' + escapeHtml(q.topic || '') + '): <span class="block mt-1 font-normal">' + formatQuestionText(q.question) + '</span></div><div class="space-y-2">' + subs + '</div></div>';
+      qHtml += '<div id="online-q-' + idx + '" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3"><div class="font-semibold">Câu ' + (idx + 1) + ' (' + q.track + '): <span class="block mt-1 font-normal">' + formatQuestionText(q.question) + '</span></div><div class="space-y-2">' + subs + '</div></div>';
     }
   }
   area.innerHTML = qHtml;
@@ -1780,13 +1789,13 @@ function submitOnlineExam(autoSubmit) {
   document.getElementById('exam-result-screen').classList.remove('hidden');
   document.getElementById('res-student-info').innerText = name + ' (' + cls + ')';
   document.getElementById('res-total-score').innerText = total.toFixed(2) + ' / 10 điểm';
-  document.getElementById('res-detail-summary').innerText = rec.detail + ' — Nội dung cần chú ý: ' + rec.weakTopicsSummary;
+  document.getElementById('res-detail-summary').innerText = rec.detail + (isStudentPortalMode ? '' : (' — Nội dung cần chú ý: ' + rec.weakTopicsSummary));
 
   var revHtml = '<h3 class="font-bold text-slate-800 text-sm">Chi tiết từng câu của bài làm:</h3>';
   for (var rIdx = 0; rIdx < itemLogs.length; rIdx++) {
     var l = itemLogs[rIdx];
     revHtml += '<div class="p-3 rounded-lg border text-xs flex justify-between items-start gap-2 ' + (l.correct ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200') + '">' +
-      '<div><strong>Câu ' + l.qNum + '</strong> <span class="text-slate-500">[' + escapeHtml(l.topic) + ']</span>: ' + escapeHtml(l.question) + '</div>' +
+      '<div><strong>Câu ' + l.qNum + '</strong>: ' + escapeHtml(l.question) + '</div>' +
       '<span class="font-bold flex-shrink-0 ' + (l.correct ? 'text-emerald-700' : 'text-red-700') + '">' + escapeHtml(l.statusText) + '</span>' +
       '</div>';
   }
@@ -1812,6 +1821,7 @@ function renderBankList() {
   var search = (document.getElementById('bank-search').value || '').toLowerCase();
   var typeFilter = document.getElementById('bank-filter-type').value;
   var container = document.getElementById('bank-list-container');
+  if (!container) return;
   var h = '';
   for (var i = 0; i < questionBank.length; i++) {
     var q = questionBank[i];
@@ -2012,12 +2022,42 @@ function clearSubmissions() {
   renderTopicAnalytics();
 }
 
-function applyUrlExamParams() {
+function activateStudentOnlyPortal() {
+  isStudentPortalMode = true;
+  var sidebar = document.getElementById('teacher-sidebar');
+  var setupBox = document.getElementById('teacher-exam-setup-box');
+  var resBtn = document.getElementById('btn-view-teacher-results');
+  var subTitle = document.getElementById('student-exam-subtitle');
+  if (sidebar) sidebar.classList.add('hidden');
+  if (setupBox) setupBox.classList.add('hidden');
+  if (resBtn) resBtn.classList.add('hidden');
+  if (subTitle) subTitle.innerText = 'Nhập thông tin thí sinh để bắt đầu làm bài thi trực tuyến';
+  switchTab('exam');
+}
+
+async function applyUrlExamParams() {
   try {
     var params = new URLSearchParams(window.location.search);
+    var studentFlag = params.get('student');
     var repoId = params.get('repoExamId');
     var code = params.get('code');
-    if (code && document.getElementById('exam-code')) document.getElementById('exam-code').value = code;
+    var fbFromUrl = params.get('fb');
+
+    if (fbFromUrl) {
+      var normFb = normalizeFirebaseUrl(fbFromUrl);
+      safeSetStorage('thpt_tin_fb_url', normFb);
+      if (initFirebaseByUrl(normFb, false)) {
+        await syncRepoFromFirebase(false);
+        await syncSubmissionsFromFirebase();
+      }
+    }
+
+    if (code && document.getElementById('exam-code')) {
+      document.getElementById('exam-code').value = code;
+    }
+
+    populateExamSourceSelect();
+
     if (repoId) {
       var sel = document.getElementById('exam-source-select');
       if (sel) {
@@ -2025,9 +2065,10 @@ function applyUrlExamParams() {
           if (sel.options[i].value === repoId) { sel.value = repoId; break; }
         }
       }
-      var inp = document.getElementById('student-share-link');
-      if (inp) inp.value = window.location.href;
-      switchTab('exam');
+    }
+
+    if (studentFlag === '1' || repoId) {
+      activateStudentOnlyPortal();
     }
   } catch (e) {}
 }
