@@ -49,4 +49,756 @@
         <button type="button" onclick="switchTab('exam')" id="nav-exam" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
           <i class="fa-solid fa-user-graduate w-5 text-emerald-400"></i> Phòng thi Online
         </button>
-        <button type="button" onclick="switchTab('bank')" id="nav
+        <button type="button" onclick="switchTab('bank')" id="nav-bank" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
+          <i class="fa-solid fa-database w-5 text-purple-400"></i> Ngân hàng câu hỏi
+        </button>
+        <button type="button" onclick="switchTab('results')" id="nav-results" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
+          <i class="fa-solid fa-chart-line w-5 text-rose-400"></i> Lịch sử & Bài nộp
+        </button>
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-slate-800 text-xs text-slate-400 space-y-2">
+      <div class="flex justify-between">
+        <span>Ngân hàng:</span>
+        <span id="sidebar-q-count" class="font-semibold text-slate-200">0 câu</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Đề hiện tại:</span>
+        <span id="sidebar-exam-count" class="font-semibold text-slate-200">0 câu</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Kho đề lưu trữ:</span>
+        <span id="sidebar-repo-count" class="font-semibold text-amber-300">0 đề</span>
+      </div>
+      <div class="pt-1 border-t border-slate-800/80 flex items-center gap-1.5">
+        <span id="fb-status-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+        <span id="fb-status-label" class="truncate text-[11px] text-slate-300">Chưa kết nối Firebase</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+
+    <!-- TAB 1: RA ĐỀ & XUẤT WORD -->
+    <section id="tab-builder" class="tab-content space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Tạo Đề Thi Chuẩn Cấu Trúc Môn Tin Học (2025–2026)</h2>
+            <p class="text-sm text-slate-500">Tùy chọn khối lớp và trọng số/số lượng riêng biệt cho từng dạng thức câu hỏi (Phần I & Phần II)</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="generateExamFromBank()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-shuffle"></i> Trộn đề mới
+            </button>
+            <button type="button" onclick="exportToWord(false)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-file-word"></i> Xuất Word (Đề thi)
+            </button>
+            <button type="button" onclick="exportToWord(true)" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-key"></i> Xuất Word + Đáp án
+            </button>
+            <button type="button" onclick="saveCurrentExamToRepo('AI_GEMINI')" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold rounded-lg shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Lưu vào Kho đề
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Sở GD&ĐT / Đơn vị</label>
+            <input type="text" id="exam-org" value="SỞ GD&ĐT LÀO CAI" oninput="renderExamPreview()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Mã đề thi</label>
+            <input type="text" id="exam-code" value="0401" oninput="renderExamPreview(); populateExamSourceSelect();" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Thời gian làm bài (phút)</label>
+            <input type="number" id="exam-duration" value="50" min="15" max="180" oninput="renderExamPreview()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Cấu trúc Phần II (Đúng/Sai)</label>
+            <select id="exam-track" onchange="generateExamFromBank()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+              <option value="FULL_30">Đủ 3 mục: Chung + CS + ICT (6 câu)</option>
+              <option value="CS">Chung + Định hướng KHMT (4 câu)</option>
+              <option value="ICT">Chung + Định hướng Tin học ứng dụng (4 câu)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- PHÂN BỔ KIẾN THỨC THEO KHỐI LỚP CHO TỪNG DẠNG THỨC -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">
+                <i class="fa-solid fa-sliders text-blue-600 mr-1.5"></i>Lựa chọn khối lớp kiến thức riêng cho từng dạng thức câu hỏi
+              </h3>
+              <p class="text-xs text-slate-500">Tích chọn khối lớp áp dụng cho từng dạng thức và nhập tỉ trọng/số lượng mong muốn (không mặc định chia đều cả hai dạng thức).</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="applyFormatPreset('ONLY_12_BOTH')" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg">100% Lớp 12 cả 2 phần</button>
+              <button type="button" onclick="applyFormatPreset('G10_G11_MCQ_G12_TF')" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg">Phần I: Lớp 10–11 • Phần II: Lớp 12</button>
+              <button type="button" onclick="applyFormatPreset('CUSTOM_MIX')" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg">Tỉ trọng tùy chỉnh 10–11–12</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- DẠNG THỨC 1: PHẦN I (MCQ) -->
+            <div class="bg-white border border-blue-200 rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between border-b border-blue-100 pb-2">
+                <span class="font-bold text-sm text-blue-900"><i class="fa-solid fa-list-check mr-1.5 text-blue-600"></i>Dạng thức Phần I: Trắc nghiệm nhiều lựa chọn</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">24 câu</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5 text-xs">
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                  <label class="flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                    <input type="checkbox" id="mcq-use-g10" onchange="onFormatConfigChange()" class="rounded text-blue-600" />
+                    <span>Lớp 10</span>
+                  </label>
+                  <div>
+                    <span class="text-[11px] text-slate-500 block">Tỉ trọng / Số lượng</span>
+                    <input type="number" id="mcq-w-g10" value="0" min="0" step="1" oninput="onFormatConfigChange()" class="w-full mt-0.5 px-2 py-1 border border-slate-300 rounded bg-white text-xs font-semibold" />
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                  <label class="flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                    <input type="checkbox" id="mcq-use-g11" onchange="onFormatConfigChange()" class="rounded text-blue-600" />
+                    <span>Lớp 11</span>
+                  </label>
+                  <div>
+                    <span class="text-[11px] text-slate-500 block">Tỉ trọng / Số lượng</span>
+                    <input type="number" id="mcq-w-g11" value="0" min="0" step="1" oninput="onFormatConfigChange()" class="w-full mt-0.5 px-2 py-1 border border-slate-300 rounded bg-white text-xs font-semibold" />
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                  <label class="flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                    <input type="checkbox" id="mcq-use-g12" checked onchange="onFormatConfigChange()" class="rounded text-blue-600" />
+                    <span>Lớp 12</span>
+                  </label>
+                  <div>
+                    <span class="text-[11px] text-slate-500 block">Tỉ trọng / Số lượng</span>
+                    <input type="number" id="mcq-w-g12" value="24" min="0" step="1" oninput="onFormatConfigChange()" class="w-full mt-0.5 px-2 py-1 border border-slate-300 rounded bg-white text-xs font-semibold" />
+                  </div>
+                </div>
+              </div>
+              <p id="mcq-distribution-summary" class="text-xs font-semibold text-blue-800 bg-blue-50 px-3 py-1.5 rounded-lg"></p>
+            </div>
+
+            <!-- DẠNG THỨC 2: PHẦN II (ĐÚNG / SAI) -->
+            <div class="bg-white border border-amber-200 rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between border-b border-amber-100 pb-2">
+                <span class="font-bold text-sm text-amber-900"><i class="fa-solid fa-check-double mr-1.5 text-amber-600"></i>Dạng thức Phần II: Trắc nghiệm Đúng / Sai</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">6 câu (mỗi nhánh 2 câu)</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5 text-xs">
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                  <label class="flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                    <input type="checkbox" id="tf-use-g10" onchange="onFormatConfigChange()" class="rounded text-amber-600" />
+                    <span>Lớp 10</span>
+                  </label>
+                  <div>
+                    <span class="text-[11px] text-slate-500 block">Tỉ trọng / Số lượng</span>
+                    <input type="number" id="tf-w-g10" value="0" min="0" step="1" oninput="onFormatConfigChange()" class="w-full mt-0.5 px-2 py-1 border border-slate-300 rounded bg-white text-xs font-semibold" />
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                  <label class="flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                    <input type="checkbox" id="tf-use-g11" onchange="onFormatConfigChange()" class="rounded text-amber-600" />
+                    <span>Lớp 11</span>
+                  </label>
+                  <div>
+                    <span class="text-[11px] text-slate-500 block">Tỉ trọng / Số lượng</span>
+                    <input type="number" id="tf-w-g11" value="0" min="0" step="1" oninput="onFormatConfigChange()" class="w-full mt-0.5 px-2 py-1 border border-slate-300 rounded bg-white text-xs font-semibold" />
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                  <label class="flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                    <input type="checkbox" id="tf-use-g12" checked onchange="onFormatConfigChange()" class="rounded text-amber-600" />
+                    <span>Lớp 12</span>
+                  </label>
+                  <div>
+                    <span class="text-[11px] text-slate-500 block">Tỉ trọng / Số lượng</span>
+                    <input type="number" id="tf-w-g12" value="6" min="0" step="1" oninput="onFormatConfigChange()" class="w-full mt-0.5 px-2 py-1 border border-slate-300 rounded bg-white text-xs font-semibold" />
+                  </div>
+                </div>
+              </div>
+              <p id="tf-distribution-summary" class="text-xs font-semibold text-amber-900 bg-amber-50 px-3 py-1.5 rounded-lg"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- XEM TRƯỚC ĐỀ THI -->
+      <div class="bg-white p-6 md:p-10 rounded-xl shadow-sm border border-slate-200">
+        <div id="exam-preview-container" class="max-w-4xl mx-auto space-y-6 text-slate-800"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TẠO ĐỀ BẰNG GEMINI AI -->
+    <section id="tab-ai" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-6">
+        <div class="border-b border-slate-100 pb-4">
+          <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i> Tạo Đề Thi Tự Động Bằng Google Gemini API
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">Nhập tên đề thi, API Key Gemini và sinh câu hỏi bám sát cấu hình khối lớp của từng dạng thức và SGK Kết nối tri thức</p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tên đề thi (tùy chỉnh)</label>
+              <input type="text" id="ai-custom-exam-name" placeholder="VD: Đề kiểm tra giữa kỳ 1 - 12A1" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Google Gemini API Key</label>
+              <div class="relative">
+                <input type="password" id="gemini-api-key" placeholder="Dán API Key (AIza...)" class="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+                <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600">
+                  <i id="eye-icon" class="fa-solid fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Mô hình Gemini</label>
+              <select id="gemini-model" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Khuyên dùng)</option>
+                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Nhanh)</option>
+                <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+              </select>
+            </div>
+            <div class="flex items-end gap-2">
+              <button type="button" onclick="saveApiKey()" class="flex-1 px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> Lưu Key
+              </button>
+              <button type="button" onclick="testGeminiConnection()" class="flex-1 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition">
+                <i class="fa-solid fa-plug mr-1"></i> Kiểm tra
+              </button>
+            </div>
+          </div>
+          <div id="api-status-box" class="hidden p-3 rounded-lg text-xs font-medium"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="border border-slate-200 rounded-xl p-5 space-y-4">
+            <h3 class="font-bold text-slate-800 text-base border-b pb-2">1. Sinh câu hỏi bổ sung theo Chủ đề (Lớp 10, 11, 12)</h3>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Chủ đề kiến thức SGK Kết nối tri thức</label>
+              <select id="ai-topic" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                <optgroup label="Lớp 10 - Kết nối tri thức">
+                  <option value="Lớp 10 - Chủ đề 1: Máy tính và xã hội tri thức">Lớp 10 - Chủ đề 1: Máy tính và xã hội tri thức</option>
+                  <option value="Lớp 10 - Chủ đề 2: Mạng máy tính và Internet">Lớp 10 - Chủ đề 2: Mạng máy tính và Internet</option>
+                  <option value="Lớp 10 - Chủ đề 3: Đạo đức, pháp luật và văn hóa trong môi trường số">Lớp 10 - Chủ đề 3: Đạo đức, pháp luật và văn hóa trong môi trường số</option>
+                  <option value="Lớp 10 - Chủ đề 4: Ứng xử nhân văn khi giao tiếp trên mạng">Lớp 10 - Chủ đề 4: Ứng xử nhân văn khi giao tiếp trên mạng</option>
+                  <option value="Lớp 10 - Chủ đề 5: Lưu trữ, tìm kiếm và trao đổi thông tin">Lớp 10 - Chủ đề 5: Lưu trữ, tìm kiếm và trao đổi thông tin</option>
+                  <option value="Lớp 10 - Chủ đề 6: An toàn thông tin trên Internet">Lớp 10 - Chủ đề 6: An toàn thông tin trên Internet</option>
+                  <option value="Lớp 10 - Chủ đề 7: Ứng dụng tin học">Lớp 10 - Chủ đề 7: Ứng dụng tin học</option>
+                  <option value="Lớp 10 - Chủ đề 8: Giải quyết vấn đề với sự trợ giúp của máy tính (Python)">Lớp 10 - Chủ đề 8: Giải quyết vấn đề với sự trợ giúp của máy tính (Python)</option>
+                  <option value="Lớp 10 - Chủ đề 9: Hướng nghiệp với Tin học">Lớp 10 - Chủ đề 9: Hướng nghiệp với Tin học</option>
+                </optgroup>
+                <optgroup label="Lớp 11 - Kết nối tri thức">
+                  <option value="Lớp 11 - Chủ đề 1: Máy tính và hệ điều hành">Lớp 11 - Chủ đề 1: Máy tính và hệ điều hành</option>
+                  <option value="Lớp 11 - Chủ đề 2: Tổ chức lưu trữ, tìm kiếm và trao đổi thông tin">Lớp 11 - Chủ đề 2: Tổ chức lưu trữ, tìm kiếm và trao đổi thông tin</option>
+                  <option value="Lớp 11 - Chủ đề 3: Đạo đức, pháp luật và văn hóa trong môi trường số">Lớp 11 - Chủ đề 3: Đạo đức, pháp luật và văn hóa trong môi trường số</option>
+                  <option value="Lớp 11 - Chủ đề 4: Giới thiệu các hệ cơ sở dữ liệu">Lớp 11 - Chủ đề 4: Giới thiệu các hệ cơ sở dữ liệu</option>
+                  <option value="Lớp 11 - Chủ đề 5: Thực hành tạo và khai thác cơ sở dữ liệu">Lớp 11 - Chủ đề 5: Thực hành tạo và khai thác cơ sở dữ liệu</option>
+                  <option value="Lớp 11 - Chủ đề 6: Hướng nghiệp với Tin học">Lớp 11 - Chủ đề 6: Hướng nghiệp với Tin học</option>
+                </optgroup>
+                <optgroup label="Lớp 12 - Kết nối tri thức">
+                  <option value="Lớp 12 - Chủ đề A: Máy tính và xã hội tri thức (AI)">Lớp 12 - Chủ đề A: Máy tính và xã hội tri thức (AI)</option>
+                  <option value="Lớp 12 - Chủ đề B: Mạng máy tính và Internet">Lớp 12 - Chủ đề B: Mạng máy tính và Internet</option>
+                  <option value="Lớp 12 - Chủ đề D: Đạo đức, pháp luật và văn hóa trong môi trường số">Lớp 12 - Chủ đề D: Đạo đức, pháp luật và văn hóa trong môi trường số</option>
+                  <option value="Lớp 12 - Chủ đề E: Ứng dụng tin học">Lớp 12 - Chủ đề E: Ứng dụng tin học</option>
+                  <option value="Lớp 12 - Chủ đề F: Giải quyết vấn đề với sự trợ giúp của máy tính (HTML & CSS)">Lớp 12 - Chủ đề F: Giải quyết vấn đề với sự trợ giúp của máy tính (HTML & CSS)</option>
+                  <option value="Lớp 12 - Chủ đề G: Hướng nghiệp với Tin học">Lớp 12 - Chủ đề G: Hướng nghiệp với Tin học</option>
+                  <option value="Lớp 12 - Định hướng CS: Khoa học dữ liệu & Học máy">Lớp 12 - Định hướng CS: Khoa học dữ liệu & Học máy</option>
+                  <option value="Lớp 12 - Định hướng ICT: CSDL & Phần mềm tạo web">Lớp 12 - Định hướng ICT: CSDL & Phần mềm tạo web</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Dạng câu hỏi</label>
+                <select id="ai-qtype" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                  <option value="MCQ">Phần I: Trắc nghiệm 4 lựa chọn</option>
+                  <option value="TF">Phần II: Trắc nghiệm Đúng/Sai</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Số lượng câu</label>
+                <input type="number" id="ai-count" value="6" min="1" max="24" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Yêu cầu bổ sung (tùy chọn)</label>
+              <input type="text" id="ai-extra-prompt" placeholder="VD: Câu hỏi vận dụng có đoạn mã HTML/CSS hoặc Python..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            </div>
+            <button type="button" onclick="generateQuestionsWithAI('topic')" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-robot"></i> Tạo câu hỏi theo chủ đề
+            </button>
+          </div>
+
+          <div class="border border-amber-200 bg-amber-50/40 rounded-xl p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <h3 class="font-bold text-slate-800 text-base border-b border-amber-200 pb-2">2. Tạo trọn bộ 1 Đề thi chuẩn 2025 (30 câu)</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                AI biên soạn theo cấu hình khối lớp đã chọn riêng cho từng dạng thức ở tab Ra đề: <strong>24 câu Phần I</strong> (4 lựa chọn A, B, C, D) và <strong>6 câu Phần II</strong> (2 câu Phần chung + 2 câu Định hướng Khoa học máy tính + 2 câu Định hướng Tin học ứng dụng, mỗi câu 4 ý a, b, c, d).
+              </p>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Mức độ phân hóa đề thi</label>
+                <select id="ai-difficulty" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+                  <option value="Chuẩn đề thi tốt nghiệp THPT môn Tin học năm 2025 theo SGK Kết nối tri thức">Chuẩn đề thi tốt nghiệp THPT 2025 (KNTT)</option>
+                  <option value="Ôn tập củng cố kiến thức cơ bản">Ôn tập củng cố cơ bản</option>
+                  <option value="Nâng cao phân hóa mạnh">Nâng cao phân hóa mạnh</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" onclick="generateQuestionsWithAI('full')" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg text-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-bolt"></i> AI Tự động tạo trọn bộ đề chuẩn 2025
+            </button>
+          </div>
+        </div>
+
+        <div id="ai-loading" class="hidden mt-6 p-6 bg-blue-50 border border-blue-200 rounded-xl text-center space-y-2">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-600"></i>
+          <p class="text-sm font-semibold text-blue-800" id="ai-loading-text">Gemini AI đang biên soạn câu hỏi...</p>
+          <p class="text-xs text-blue-600" id="ai-loading-sub">Vui lòng chờ trong giây lát.</p>
+        </div>
+
+        <div id="ai-error-box" class="hidden mt-6 p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700"></div>
+
+        <div id="ai-result-box" class="hidden mt-6 space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-3 bg-emerald-50 border border-emerald-200 p-4 rounded-xl">
+            <div class="text-sm text-emerald-800 font-semibold">
+              <i class="fa-solid fa-circle-check mr-1"></i> Đề "<span id="ai-result-title-label" class="underline"></span>": Đã tạo <span id="ai-generated-count">0</span> câu hỏi mới (<span id="ai-generated-breakdown"></span>)!
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="saveAIGeneratedToBank(false)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg">
+                + Lưu Ngân hàng
+              </button>
+              <button type="button" onclick="saveAIGeneratedToBank(true)" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg">
+                Nạp vào Đề thi ngay
+              </button>
+              <button type="button" onclick="saveAIGeneratedExamToRepo()" class="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold rounded-lg">
+                <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Lưu vào Kho đề (AI)
+              </button>
+            </div>
+          </div>
+          <div id="ai-preview-list" class="space-y-3 max-h-96 overflow-y-auto pr-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: KHO ĐỀ (FIREBASE) -->
+    <section id="tab-repo" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-fire text-orange-500"></i> Kho đề Thi Lưu trữ Firebase
+            </h2>
+            <p class="text-sm text-slate-500">Quản lý 2 loại đề: <strong>Đề sinh từ API của Gemini</strong> và <strong>Đề up từ file Word</strong></p>
+          </div>
+          <button type="button" onclick="syncRepoFromFirebase(true)" class="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate"></i> Tải & Đồng bộ từ Firebase
+          </button>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+          <label class="block text-xs font-bold uppercase text-slate-700">
+            <i class="fa-solid fa-link mr-1 text-orange-500"></i> Link Firebase của bạn (Realtime Database URL)
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="fb-database-url" placeholder="https://tn2026-cbc05-default-rtdb.asia-southeast1.firebasedatabase.app" class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-orange-500 outline-none" />
+            <button type="button" onclick="saveAndConnectFirebase()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg whitespace-nowrap">
+              Kết nối ngay
+            </button>
+          </div>
+          <p id="repo-fb-msg" class="text-xs text-slate-600">Chưa kết nối Firebase — đang lưu cục bộ trên trình duyệt.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="border border-emerald-200 bg-emerald-50/40 rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                <i class="fa-solid fa-file-word text-emerald-600 text-lg"></i> 1. Đề up từ file Word
+              </h3>
+              <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-emerald-100 text-emerald-800">WORD_UPLOAD</span>
+            </div>
+            <p class="text-xs text-slate-600">Tải lên tệp <strong>.docx</strong> (hoặc <strong>.doc</strong> / <strong>.txt</strong>) để trích xuất nội dung và lưu vào kho đề.</p>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tên hiển thị đề thi</label>
+              <input type="text" id="word-upload-title" placeholder="VD: Đề thi thử THPT Tin học 2025 - Mã 0402" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Mã đề</label>
+                <input type="text" id="word-upload-code" value="0402" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Chọn file Word (.docx, .doc)</label>
+                <input type="file" id="word-upload-file" accept=".docx,.doc,.txt" class="w-full text-xs border border-slate-300 rounded-lg bg-white p-1.5" />
+              </div>
+            </div>
+            <button type="button" onclick="uploadWordExamToRepo()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Tải file Word lên Kho đề
+            </button>
+          </div>
+
+          <div class="border border-amber-200 bg-amber-50/40 rounded-xl p-5 flex flex-col justify-between space-y-3">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                  <i class="fa-solid fa-wand-magic-sparkles text-amber-500 text-lg"></i> 2. Đề sinh từ API của Gemini
+                </h3>
+                <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-amber-100 text-amber-800">AI_GEMINI</span>
+              </div>
+              <p class="text-xs text-slate-600">Lưu nhanh đề thi hiện tại hoặc đề vừa tạo từ Gemini AI để tái sử dụng cho nhiều lớp/đợt thi.</p>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tên đề lưu vào Kho</label>
+                <input type="text" id="ai-repo-title" placeholder="VD: Đề Gemini 30 câu chuẩn 2025 - Đợt 1" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" onclick="saveAIGeneratedExamToRepo()" class="py-2.5 px-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg text-xs transition">
+                <i class="fa-solid fa-robot mr-1"></i> Lưu đề vừa sinh từ AI
+              </button>
+              <button type="button" onclick="saveCurrentExamToRepo('AI_GEMINI')" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs transition">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> Lưu đề đang mở (mục AI)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <h3 class="font-bold text-slate-800 text-base">Danh sách đề thi trong Kho</h3>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="filterRepo('ALL')" id="repo-filter-ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white ring-2 ring-blue-500">Tất cả</button>
+            <button type="button" onclick="filterRepo('AI_GEMINI')" id="repo-filter-AI_GEMINI" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800">Đề sinh từ API Gemini</button>
+            <button type="button" onclick="filterRepo('WORD_UPLOAD')" id="repo-filter-WORD_UPLOAD" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">Đề up từ file Word</button>
+          </div>
+        </div>
+
+        <div id="repo-list-container" class="space-y-3"></div>
+
+        <div id="repo-detail-modal" class="hidden mt-4 p-5 bg-slate-50 border border-slate-300 rounded-xl space-y-3">
+          <div class="flex justify-between items-center border-b pb-2">
+            <h4 class="font-bold text-slate-800 text-sm" id="repo-detail-title">Chi tiết đề thi</h4>
+            <button type="button" onclick="closeRepoDetail()" class="text-xs font-semibold text-red-600 hover:underline">Đóng xem trước</button>
+          </div>
+          <div id="repo-detail-content" class="text-xs leading-relaxed max-h-96 overflow-y-auto whitespace-pre-wrap bg-white p-4 rounded-lg border"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PHÒNG THI ONLINE -->
+    <section id="tab-exam" class="tab-content hidden space-y-6">
+      <div id="exam-start-screen" class="max-w-xl mx-auto bg-white p-8 rounded-xl shadow-sm border border-slate-200 space-y-5">
+        <div class="text-center space-y-2">
+          <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+            <i class="fa-solid fa-user-graduate"></i>
+          </div>
+          <h2 class="text-xl font-bold text-slate-800">Phòng thi Trực tuyến Môn Tin học</h2>
+          <p class="text-sm text-slate-500" id="student-exam-subtitle">Chọn đề trong Kho đề, gửi link cho học sinh và chấm điểm tự động</p>
+        </div>
+
+        <div id="teacher-exam-setup-box" class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-blue-900 uppercase mb-1">1. Chọn đề thi (Từ Kho đề hoặc Đề hiện tại)</label>
+            <select id="exam-source-select" onchange="onSelectExamSource()" class="w-full px-3 py-2 border border-blue-200 rounded-lg text-sm bg-white font-medium"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-blue-900 uppercase mb-1">2. Đường link chỉ dành cho học sinh làm bài</label>
+            <div class="flex gap-2">
+              <input type="text" id="student-share-link" readonly class="flex-1 px-3 py-2 border border-blue-200 rounded-lg text-xs bg-white text-slate-700" />
+              <button type="button" onclick="generateAndCopyShareLink()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg whitespace-nowrap">
+                <i class="fa-solid fa-copy mr-1"></i> Tạo & Copy Link
+              </button>
+            </div>
+            <p id="share-link-notice" class="text-[11px] text-blue-800 mt-1">Link này mở thẳng giao diện thi cho học sinh (ẩn toàn bộ menu giáo viên).</p>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Họ và tên học sinh *</label>
+            <input type="text" id="student-name" placeholder="Ví dụ: Nguyễn Văn An" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lớp / Trường</label>
+            <input type="text" id="student-class" placeholder="Ví dụ: 12A1 - THPT Chuyên" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Định hướng tự chọn Phần II (2 câu tự chọn)</label>
+            <select id="student-track-choice" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="CS">Định hướng Khoa học máy tính (CS)</option>
+              <option value="ICT">Định hướng Tin học ứng dụng (ICT)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" onclick="startOnlineExam()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow transition">
+          BẮT ĐẦU LÀM BÀI THI
+        </button>
+      </div>
+
+      <div id="exam-active-screen" class="hidden grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div class="lg:col-span-3 space-y-5" id="online-questions-area"></div>
+        <div class="lg:col-span-1">
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 sticky top-4 space-y-4">
+            <div class="text-center border-b pb-3">
+              <p class="text-xs text-slate-500 uppercase font-semibold">Thời gian còn lại</p>
+              <div id="exam-timer" class="text-3xl font-bold text-red-600 mt-1">50:00</div>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-slate-600 mb-2">Phiếu trả lời nhanh</p>
+              <div id="exam-palette" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+            <button type="button" onclick="submitOnlineExam(false)" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-sm shadow">
+              NỘP BÀI & CHẤM ĐIỂM
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="exam-result-screen" class="hidden bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200 space-y-6">
+        <div class="text-center border-b pb-6 space-y-2">
+          <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">HOÀN THÀNH BÀI THI</span>
+          <h2 class="text-2xl font-bold text-slate-800" id="res-student-info"></h2>
+          <div class="text-4xl font-extrabold text-blue-600" id="res-total-score"></div>
+          <p class="text-sm text-slate-500" id="res-detail-summary"></p>
+          <div class="pt-3 flex justify-center gap-3">
+            <button type="button" onclick="resetOnlineExam()" class="px-4 py-2 bg-slate-800 text-white text-sm font-semibold rounded-lg">Thi lại lượt khác</button>
+            <button type="button" id="btn-view-teacher-results" onclick="switchTab('results')" class="px-4 py-2 bg-blue-100 text-blue-700 text-sm font-semibold rounded-lg">Xem lịch sử & phân tích lỗi sai</button>
+          </div>
+        </div>
+        <div id="exam-review-area" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: NGÂN HÀNG CÂU HỎI & TẠO CÂU HỎI RIÊNG -->
+    <section id="tab-bank" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-plus-circle text-blue-600"></i> Tạo câu hỏi riêng cho Chủ đề bất kỳ (Lớp 10, 11, 12)
+          </h2>
+          <p class="text-sm text-slate-500">Soạn câu hỏi Phần I (4 lựa chọn) hoặc Phần II (Đúng/Sai 4 ý) theo chủ đề SGK Kết nối tri thức hoặc chủ đề tự nhập.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Khối lớp</label>
+            <select id="custom-q-grade" onchange="onCustomGradeChange()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="10">Lớp 10 (Kết nối tri thức)</option>
+              <option value="11">Lớp 11 (Kết nối tri thức)</option>
+              <option value="12" selected>Lớp 12 (Kết nối tri thức)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Chọn nhanh chủ đề theo khối</label>
+            <select id="custom-q-topic-preset" onchange="syncCustomTopicInput()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tên chủ đề / bài học (Có thể sửa tự do)</label>
+            <input type="text" id="custom-q-topic" placeholder="VD: Lớp 12 - Chủ đề F: Tạo trang web với HTML & CSS" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Dạng câu hỏi</label>
+            <select id="custom-q-type" onchange="toggleCustomQuestionTypeFields()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="MCQ">Phần I: Trắc nghiệm nhiều lựa chọn (A, B, C, D)</option>
+              <option value="TF">Phần II: Trắc nghiệm Đúng / Sai (4 ý a, b, c, d)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Phân loại định hướng (cho câu Đúng/Sai)</label>
+            <select id="custom-q-track" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="COMMON">Phần chung (COMMON)</option>
+              <option value="CS">Định hướng Khoa học máy tính (CS)</option>
+              <option value="ICT">Định hướng Tin học ứng dụng (ICT)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nội dung câu hỏi / Tình huống *</label>
+          <textarea id="custom-q-stem" rows="2" placeholder="Nhập nội dung câu hỏi hoặc đoạn ngữ cảnh..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></textarea>
+        </div>
+
+        <div id="custom-mcq-fields" class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Phương án A *</label>
+              <input type="text" id="custom-opt-0" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Phương án B *</label>
+              <input type="text" id="custom-opt-1" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Phương án C *</label>
+              <input type="text" id="custom-opt-2" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Phương án D *</label>
+              <input type="text" id="custom-opt-3" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Đáp án đúng</label>
+            <select id="custom-mcq-answer" class="px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="0">A</option>
+              <option value="1">B</option>
+              <option value="2">C</option>
+              <option value="3">D</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="custom-tf-fields" class="hidden space-y-2.5 bg-amber-50/50 p-4 rounded-xl border border-amber-200">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <span class="md:col-span-1 text-xs font-bold">Ý a)</span>
+            <input type="text" id="custom-tf-text-0" placeholder="Nhận định a..." class="md:col-span-9 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            <select id="custom-tf-ans-0" class="md:col-span-2 px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white">
+              <option value="true">Đúng</option>
+              <option value="false">Sai</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <span class="md:col-span-1 text-xs font-bold">Ý b)</span>
+            <input type="text" id="custom-tf-text-1" placeholder="Nhận định b..." class="md:col-span-9 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            <select id="custom-tf-ans-1" class="md:col-span-2 px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white">
+              <option value="true">Đúng</option>
+              <option value="false">Sai</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <span class="md:col-span-1 text-xs font-bold">Ý c)</span>
+            <input type="text" id="custom-tf-text-2" placeholder="Nhận định c..." class="md:col-span-9 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            <select id="custom-tf-ans-2" class="md:col-span-2 px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white">
+              <option value="true">Đúng</option>
+              <option value="false">Sai</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <span class="md:col-span-1 text-xs font-bold">Ý d)</span>
+            <input type="text" id="custom-tf-text-3" placeholder="Nhận định d..." class="md:col-span-9 px-3 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            <select id="custom-tf-ans-3" class="md:col-span-2 px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white">
+              <option value="true">Đúng</option>
+              <option value="false">Sai</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="addCustomQuestionToBank(false)" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Lưu vào Ngân hàng câu hỏi
+          </button>
+          <button type="button" onclick="addCustomQuestionToBank(true)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg">
+            <i class="fa-solid fa-file-circle-plus mr-1"></i> Lưu & Thêm vào Đề hiện tại
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Ngân hàng Câu hỏi Tin học (Lớp 10 – 11 – 12)</h2>
+            <p class="text-sm text-slate-500">Quản lý, lọc câu hỏi theo khối/dạng hoặc sao lưu/khôi phục dữ liệu JSON</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportBankJSON()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">
+              <i class="fa-solid fa-download mr-1"></i> Xuất JSON
+            </button>
+            <label class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer">
+              <i class="fa-solid fa-upload mr-1"></i> Nhập JSON
+              <input type="file" accept=".json" onchange="importBankJSON(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="resetDefaultBank()" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold rounded-lg">
+              Khôi phục ngân hàng gốc
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <input type="text" id="bank-search" oninput="renderBankList()" placeholder="Tìm kiếm nội dung câu hỏi hoặc chủ đề..." class="flex-1 min-w-[200px] px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          <select id="bank-filter-grade" onchange="renderBankList()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm">
+            <option value="ALL">Tất cả khối lớp</option>
+            <option value="10">Lớp 10</option>
+            <option value="11">Lớp 11</option>
+            <option value="12">Lớp 12</option>
+          </select>
+          <select id="bank-filter-type" onchange="renderBankList()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm">
+            <option value="ALL">Tất cả dạng câu</option>
+            <option value="MCQ">Phần I (Nhiều lựa chọn)</option>
+            <option value="TF">Phần II (Đúng/Sai)</option>
+          </select>
+        </div>
+
+        <div id="bank-list-container" class="space-y-3 max-h-[600px] overflow-y-auto pr-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: LỊCH SỬ & BÀI NỘP -->
+    <section id="tab-results" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-magnifying-glass-chart text-rose-600 mr-2"></i>Đánh giá Nội dung Kiến thức Học sinh Sai nhiều</h2>
+            <p class="text-xs text-slate-500">Tổng hợp tỷ lệ sai theo từng chủ đề kiến thức dựa trên toàn bộ bài làm đã lưu</p>
+          </div>
+        </div>
+        <div id="topic-analytics-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Danh sách Học sinh Nộp bài</h2>
+            <p class="text-sm text-slate-500">Lưu trên trình duyệt & đồng bộ Firebase (khi đã kết nối link)</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="exportSubmissionsCSV()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg">
+              <i class="fa-solid fa-file-excel mr-1"></i> Xuất Excel (CSV)
+            </button>
+            <button type="button" onclick="clearSubmissions()" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold rounded-lg">
+              Xóa lịch sử
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-blue-50/70 border border-blue-200 p-4 rounded-lg space-y-2">
+          <label class="block text-xs font-bold text-blue-900 uppercase">Google Apps Script Web App URL (tùy chọn)</label>
+          <div class="flex gap-2">
+            <input type="text" id="gsheet-webhook" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 border border-blue-200 rounded-lg text-xs bg-white" />
+            <button type="button" onclick="saveWebhookUrl()" class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg">Lưu URL</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b">
+                <th class="p-3">STT</th>
+                <th class="p-3">Họ và tên</th>
+                <th class="p-3">Lớp</th>
+                <th class="p-3">Đề thi</th>
+                <th class="p-3">Điểm số</th>
+                <th class="p-3">Nội dung sai nhiều</th>
+                <th class="p-3">Thời gian nộp</th>
+                <th class="p-3">Bài làm</th>
+              </tr>
+            </thead>
+            <tbody id="submissions-table-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <div id="submission-detail-box" class="hidden p-4 bg-slate-50 border border-slate-300 rounded
